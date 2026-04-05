@@ -1,0 +1,3 @@
+ALTER TABLE "Monitor"
+ADD COLUMN "failureCount" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN "lastAlertSentAt" TIMESTAMP(3);

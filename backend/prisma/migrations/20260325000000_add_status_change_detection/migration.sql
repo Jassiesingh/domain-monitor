@@ -1,0 +1,5 @@
+ALTER TABLE "Monitor"
+ADD COLUMN "currentStatus" TEXT NOT NULL DEFAULT 'UP';
+
+ALTER TABLE "MonitorLog"
+ADD COLUMN "statusChanged" BOOLEAN NOT NULL DEFAULT false;

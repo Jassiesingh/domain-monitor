@@ -1,0 +1,32 @@
+const ALLOWED_INTERVALS = [60, 120, 300];
+const MONITOR_TYPES = ["HTTP", "SSL"];
+const DEFAULT_MONITOR_INTERVAL_SECONDS = 60;
+const REQUEST_TIMEOUT_MS = 5000;
+const SCHEDULER_CRON_EXPRESSION = "* * * * *";
+const MAX_LOGS_PER_MONITOR = 50;
+const ALERT_FAILURE_THRESHOLD = 3;
+const ALERT_COOLDOWN_MS = 5 * 60 * 1000;
+const MANUAL_CHECK_COOLDOWN_MS = 60 * 1000;
+const SSL_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+
+const getSafeMonitorInterval = (interval) =>
+  ALLOWED_INTERVALS.includes(interval)
+    ? interval
+    : DEFAULT_MONITOR_INTERVAL_SECONDS;
+
+const isValidMonitorType = (monitorType) => MONITOR_TYPES.includes(monitorType);
+
+module.exports = {
+  ALLOWED_INTERVALS,
+  MONITOR_TYPES,
+  DEFAULT_MONITOR_INTERVAL_SECONDS,
+  REQUEST_TIMEOUT_MS,
+  SCHEDULER_CRON_EXPRESSION,
+  MAX_LOGS_PER_MONITOR,
+  ALERT_FAILURE_THRESHOLD,
+  ALERT_COOLDOWN_MS,
+  MANUAL_CHECK_COOLDOWN_MS,
+  SSL_CHECK_INTERVAL_MS,
+  getSafeMonitorInterval,
+  isValidMonitorType,
+};

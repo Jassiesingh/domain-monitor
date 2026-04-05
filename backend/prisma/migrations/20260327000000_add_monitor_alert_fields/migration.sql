@@ -1,0 +1,4 @@
+ALTER TABLE "Monitor"
+ADD COLUMN "email" TEXT,
+ADD COLUMN "webhookUrl" TEXT,
+ADD COLUMN "lastAlertStatus" TEXT NOT NULL DEFAULT 'UP';

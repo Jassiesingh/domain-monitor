@@ -22,6 +22,111 @@ const buildRangeDate = (days) => {
   return date;
 };
 
+const RECENT_INCIDENT_LIMIT = 5;
+
+const getIncidentDurationMs = (start, end) => {
+  const endTime = end ? new Date(end).getTime() : Date.now();
+  return Math.max(0, endTime - new Date(start).getTime());
+};
+
+const buildIncidentSummary = (incidents) => {
+  if (incidents.length === 0) {
+    return {
+      longestIncidentMs: 0,
+      totalDowntimeMs: 0,
+      totalIncidents: 0,
+    };
+  }
+
+  return incidents.reduce(
+    (summary, incident) => {
+      const incidentDurationMs = incident.durationMs ?? 0;
+
+      return {
+        longestIncidentMs: Math.max(summary.longestIncidentMs, incidentDurationMs),
+        totalDowntimeMs: summary.totalDowntimeMs + incidentDurationMs,
+        totalIncidents: summary.totalIncidents + 1,
+      };
+    },
+    {
+      longestIncidentMs: 0,
+      totalDowntimeMs: 0,
+      totalIncidents: 0,
+    },
+  );
+};
+
+const buildIncidentData = async (monitor) => {
+  if (monitor.monitorType === "SSL") {
+    return {
+      incidentSummary: buildIncidentSummary([]),
+      lastDowntime: null,
+      recentIncidents: [],
+    };
+  }
+
+  const logs = await prisma.monitorLog.findMany({
+    where: {
+      monitorId: monitor.id,
+    },
+    orderBy: {
+      createdAt: "asc",
+    },
+    select: {
+      status: true,
+      statusChanged: true,
+      createdAt: true,
+    },
+  });
+
+  const incidents = [];
+  let activeIncident = null;
+
+  logs.forEach((log) => {
+    const isDownTransition = log.status === "DOWN" && log.statusChanged;
+    const isRecoveryTransition = log.status === "UP" && log.statusChanged;
+
+    if (isDownTransition) {
+      activeIncident = {
+        start: log.createdAt,
+        end: null,
+        durationMs: null,
+        isOngoing: true,
+      };
+      return;
+    }
+
+    if (isRecoveryTransition && activeIncident) {
+      incidents.push({
+        start: activeIncident.start,
+        end: log.createdAt,
+        durationMs: getIncidentDurationMs(activeIncident.start, log.createdAt),
+        isOngoing: false,
+      });
+      activeIncident = null;
+    }
+  });
+
+  if (activeIncident) {
+    incidents.push({
+      start: activeIncident.start,
+      end: null,
+      durationMs: getIncidentDurationMs(activeIncident.start),
+      isOngoing: true,
+    });
+  }
+
+  const sortedIncidents = incidents.sort(
+    (left, right) => new Date(right.start).getTime() - new Date(left.start).getTime(),
+  );
+
+  return {
+    incidentSummary: buildIncidentSummary(sortedIncidents),
+    lastDowntime: sortedIncidents[0] ?? null,
+    recentIncidents: sortedIncidents.slice(0, RECENT_INCIDENT_LIMIT),
+  };
+};
+
 const getMonitorType = (monitorType) => {
   const normalizedMonitorType = (monitorType || "HTTP").toUpperCase();
 
@@ -119,15 +224,18 @@ const buildMonitorSummary = async (monitor) => {
   const [
     totalLogs,
     uptimePercentage,
+    uptimePercentage24Hours,
     uptimePercentage7Days,
     uptimePercentage30Days,
     responseTimeAggregate,
     upSince,
+    incidentData,
   ] = await Promise.all([
     prisma.monitorLog.count({
       where: { monitorId: monitor.id },
     }),
     calculateUptimePercentage(monitor.id),
+    calculateUptimePercentage(monitor.id, buildRangeDate(1)),
     calculateUptimePercentage(monitor.id, buildRangeDate(7)),
     calculateUptimePercentage(monitor.id, buildRangeDate(30)),
     prisma.monitorLog.aggregate({
@@ -137,15 +245,20 @@ const buildMonitorSummary = async (monitor) => {
       },
     }),
     getUpSince(monitor),
+    buildIncidentData(monitor),
   ]);
 
   return {
     ...baseSummary,
     uptimePercentage,
+    uptimePercentage24Hours,
     uptimePercentage7Days,
     uptimePercentage30Days,
     totalChecks: totalLogs,
     upSince,
+    recentIncidents: incidentData.recentIncidents,
+    incidentSummary: incidentData.incidentSummary,
+    lastDowntime: incidentData.lastDowntime,
     averageResponseTime:
       responseTimeAggregate._avg.responseTime === null
         ? null
@@ -385,17 +498,47 @@ const shouldRunScheduledCheck = (monitor, now = new Date()) => {
   return nowTime - lastChecked >= safeInterval * 1000;
 };
 
-const getMonitorLogs = async (monitorId, userId) => {
+const getValidLogRangeDate = (value, fieldName) => {
+  if (!value) {
+    return undefined;
+  }
+
+  const parsedDate = new Date(value);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    throw new AppError(`${fieldName} must be a valid date.`, 400);
+  }
+
+  return parsedDate;
+};
+
+const getMonitorLogs = async (monitorId, userId, options = {}) => {
   await getMonitorById(monitorId, userId);
+
+  const from = getValidLogRangeDate(options.from, "from");
+  const to = getValidLogRangeDate(options.to, "to");
+
+  if (from && to && from > to) {
+    throw new AppError("from must be earlier than to.", 400);
+  }
+
+  const createdAt =
+    from || to
+      ? {
+          ...(from ? { gte: from } : {}),
+          ...(to ? { lte: to } : {}),
+        }
+      : undefined;
 
   return prisma.monitorLog.findMany({
     where: {
       monitorId,
+      ...(createdAt ? { createdAt } : {}),
     },
     orderBy: {
       createdAt: "desc",
     },
-    take: MAX_LOGS_PER_MONITOR,
+    ...(createdAt ? {} : { take: MAX_LOGS_PER_MONITOR }),
   });
 };
 

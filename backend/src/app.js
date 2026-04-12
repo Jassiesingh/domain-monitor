@@ -8,16 +8,19 @@ const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
 const allowedOrigin = process.env.FRONTEND_URL;
+const localOrigins = new Set(["http://localhost:3000", "http://localhost:3001", "http://127.0.0.1:3000", "http://127.0.0.1:3001"]);
 
 app.use((req, res, next) => {
-  if (!allowedOrigin) {
-    return next();
-  }
-
   const requestOrigin = req.headers.origin;
+  const activeAllowedOrigin = allowedOrigin || requestOrigin;
+  const isAllowedOrigin =
+    !requestOrigin ||
+    requestOrigin === allowedOrigin ||
+    localOrigins.has(requestOrigin) ||
+    !allowedOrigin;
 
-  if (requestOrigin && requestOrigin === allowedOrigin) {
-    res.header("Access-Control-Allow-Origin", allowedOrigin);
+  if (requestOrigin && activeAllowedOrigin && isAllowedOrigin) {
+    res.header("Access-Control-Allow-Origin", requestOrigin === allowedOrigin ? allowedOrigin : requestOrigin);
     res.header("Vary", "Origin");
   }
 
@@ -25,14 +28,14 @@ app.use((req, res, next) => {
   res.header("Access-Control-Allow-Headers", "Authorization,Content-Type");
 
   if (req.method === "OPTIONS") {
-    if (requestOrigin && requestOrigin !== allowedOrigin) {
+    if (!isAllowedOrigin) {
       return res.status(403).json({ error: "CORS origin not allowed." });
     }
 
     return res.sendStatus(204);
   }
 
-  if (requestOrigin && requestOrigin !== allowedOrigin) {
+  if (!isAllowedOrigin) {
     return res.status(403).json({ error: "CORS origin not allowed." });
   }
 

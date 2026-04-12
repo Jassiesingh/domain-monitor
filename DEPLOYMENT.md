@@ -2,8 +2,8 @@
 
 This project is split into:
 
-- `backend` for the Express API, scheduler, auth, Prisma, and alerts
-- `frontend` for the Next.js dashboard
+- `backend` for Express, Prisma, auth, monitor APIs, scheduler, incident summaries, and alerts
+- `frontend` for Next.js dashboard, monitor detail pages, chart analytics, notifications, and account UI
 
 ## 1. Required Environment Variables
 
@@ -27,13 +27,40 @@ ALERT_FROM_EMAIL="alerts@your-domain.com"
 
 ### Frontend
 
-Create `frontend/.env.local`:
+Optional:
 
 ```env
 NEXT_PUBLIC_API_URL="https://api.your-domain.com"
 ```
 
-## 2. Deploy Backend
+Notes:
+
+- the frontend can now proxy API calls through Next.js rewrites
+- if `NEXT_PUBLIC_API_URL` is omitted, local proxy defaults are used
+- if you change `next.config.ts`, restart the frontend process
+
+## 2. Database and Prisma
+
+Before deploying the latest account-settings changes:
+
+- apply the migration for `User.name`
+
+Production:
+
+```powershell
+cd c:\Projects\monitor\backend
+npx prisma generate
+npx prisma migrate deploy
+```
+
+Local development:
+
+```powershell
+cd c:\Projects\monitor\backend
+npx prisma migrate dev
+```
+
+## 3. Deploy Backend
 
 ```powershell
 cd c:\Projects\monitor\backend
@@ -49,7 +76,7 @@ Notes:
 - do not use `prisma migrate dev` in production
 - keep `RUN_MONITOR_SCHEDULER="true"` on only one backend process
 
-## 3. Deploy Frontend
+## 4. Deploy Frontend
 
 ```powershell
 cd c:\Projects\monitor\frontend
@@ -58,44 +85,59 @@ npm run build
 npm run start
 ```
 
-## 4. Manual Verification Checklist
+If you updated `next.config.ts` rewrites or env vars:
 
-### Config
+- restart the frontend app after deployment
 
-- backend `.env` uses the production database URL
-- backend `FRONTEND_URL` exactly matches the deployed frontend origin
-- frontend `NEXT_PUBLIC_API_URL` exactly matches the deployed backend origin
-- `JWT_SECRET` is set and is not a placeholder
-- `.env` files are not committed to git
+## 5. Manual Verification Checklist
+
+### Authentication
+
+- login page loads
+- register works
+- login works and does not bounce back to `/login`
+- account initials menu appears in the top-right shell area
+- `Account details` link opens `/settings`
+- `Account security` link opens `/settings/security`
+- logout works
+
+### Dashboard
+
+- sidebar stays visible on authenticated pages
+- monitor list loads in dashboard and sidebar
+- create-monitor form works
+- top-right notification popover opens
+
+### Monitor Detail
+
+- monitor detail page loads summary cards and logs
+- chart range filters update smoothly without blank remounts
+- chart axes and grouping change by time range
+- uptime summary shows `24h`, `7d`, `30d`, and overall
+- incident summary and last incident cards render correctly
 
 ### Backend
 
 - `GET /health` returns `200`
-- database migrations applied successfully
-- only one process is running the scheduler
-- backend logs do not show CORS rejections for the real frontend domain
-
-### Frontend
-
-- login page loads
-- register/login works
-- dashboard loads monitors
-- creating a monitor works
-- detail page loads logs and metrics
-- no browser CORS errors appear in developer tools
+- `GET /auth/profile` works with valid JWT
+- `PUT /auth/profile` updates user data
+- `PUT /auth/password` verifies current password and updates correctly
+- monitor detail responses include new uptime and incident summary fields
+- log filtering works for chart requests
 
 ### Scheduler and Alerts
 
-- a scheduled check creates `MonitorLog` rows
-- `Check Now` still works from the UI
+- scheduled checks create `MonitorLog` rows
+- `Check Now` works from the UI
 - paused monitors do not auto-run
 - email alerts work if SMTP is configured
 - no duplicate scheduled checks appear from multiple backend instances
 
-## 5. Common Issues
+## 6. Common Issues
 
+- forgetting to apply the Prisma migration for `User.name`
 - wrong frontend/backend domain pair in `FRONTEND_URL` and `NEXT_PUBLIC_API_URL`
+- forgetting to restart the frontend after changing `next.config.ts`
 - missing `JWT_SECRET`
-- forgetting `prisma migrate deploy`
 - enabling the scheduler on more than one server
-- building the frontend without `NEXT_PUBLIC_API_URL`
+- building the frontend with stale env settings

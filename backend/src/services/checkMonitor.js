@@ -1,6 +1,6 @@
 const tls = require("tls");
 const prisma = require("../config/prisma");
-const { REQUEST_TIMEOUT_MS } = require("../config/monitor");
+const { REQUEST_TIMEOUT_MS, HTTP_CHECK_RETRY_ATTEMPTS } = require("../config/monitor");
 const AppError = require("../utils/AppError");
 
 const normalizeForcedStatus = (forceStatus) => {
@@ -41,7 +41,7 @@ const getSslStatus = (sslExpiry) => {
   return "SAFE";
 };
 
-const runHttpCheck = async (monitor) => {
+const executeHttpAttempt = async (monitor) => {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   const startedAt = Date.now();
@@ -71,6 +71,21 @@ const runHttpCheck = async (monitor) => {
     responseTime,
     sslExpiry: null,
   };
+};
+
+const runHttpCheck = async (monitor) => {
+  let lastAttemptResult = null;
+
+  for (let attempt = 1; attempt <= HTTP_CHECK_RETRY_ATTEMPTS; attempt += 1) {
+    const attemptResult = await executeHttpAttempt(monitor);
+    lastAttemptResult = attemptResult;
+
+    if (attemptResult.status === "UP") {
+      return attemptResult;
+    }
+  }
+
+  return lastAttemptResult;
 };
 
 const getHostnameFromUrl = (url) => new URL(url).hostname;

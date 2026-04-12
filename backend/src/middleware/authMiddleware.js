@@ -26,6 +26,7 @@ const requireAuth = async (req, _res, next) => {
     },
     select: {
       id: true,
+      name: true,
       email: true,
       createdAt: true,
     },

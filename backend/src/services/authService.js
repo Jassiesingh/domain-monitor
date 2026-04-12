@@ -19,6 +19,20 @@ const normalizeEmail = (email) => {
   return normalizedEmail;
 };
 
+const normalizeName = (name) => {
+  if (name === undefined || name === null || String(name).trim().length === 0) {
+    return null;
+  }
+
+  const normalizedName = String(name).trim();
+
+  if (normalizedName.length > 80) {
+    throw new AppError("name must be 80 characters or fewer.", 400);
+  }
+
+  return normalizedName;
+};
+
 const validatePassword = (password) => {
   if (typeof password !== "string" || password.length < 8) {
     throw new AppError("password must be at least 8 characters long.", 400);
@@ -48,6 +62,26 @@ const buildAuthToken = (user) => {
   );
 };
 
+const getCurrentUserProfile = async (userId) => {
+  const user = await prisma.user.findUnique({
+    where: {
+      id: userId,
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      createdAt: true,
+    },
+  });
+
+  if (!user) {
+    throw new AppError("Authenticated user was not found.", 404);
+  }
+
+  return user;
+};
+
 const registerUser = async ({ email, password }) => {
   const normalizedEmail = normalizeEmail(email);
   const validatedPassword = validatePassword(password);
@@ -71,6 +105,7 @@ const registerUser = async ({ email, password }) => {
     },
     select: {
       id: true,
+      name: true,
       email: true,
       createdAt: true,
     },
@@ -105,10 +140,92 @@ const loginUser = async ({ email, password }) => {
     token,
     user: {
       id: user.id,
+      name: user.name ?? null,
       email: user.email,
       createdAt: user.createdAt,
     },
   };
+};
+
+const updateUserProfile = async (userId, { name, email }) => {
+  const normalizedEmail = normalizeEmail(email);
+  const normalizedName = normalizeName(name);
+
+  const existingUser = await prisma.user.findFirst({
+    where: {
+      email: normalizedEmail,
+      id: {
+        not: userId,
+      },
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  if (existingUser) {
+    throw new AppError("A user with this email already exists.", 409);
+  }
+
+  return prisma.user.update({
+    where: {
+      id: userId,
+    },
+    data: {
+      name: normalizedName,
+      email: normalizedEmail,
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      createdAt: true,
+    },
+  });
+};
+
+const updateUserPassword = async (
+  userId,
+  { currentPassword, newPassword, confirmPassword },
+) => {
+  const validatedCurrentPassword = validatePassword(currentPassword);
+  const validatedNewPassword = validatePassword(newPassword);
+
+  if (validatedNewPassword !== confirmPassword) {
+    throw new AppError("New password and confirmation must match.", 400);
+  }
+
+  const user = await prisma.user.findUnique({
+    where: {
+      id: userId,
+    },
+  });
+
+  if (!user) {
+    throw new AppError("Authenticated user was not found.", 404);
+  }
+
+  const isCurrentPasswordValid = await bcrypt.compare(
+    validatedCurrentPassword,
+    user.password,
+  );
+
+  if (!isCurrentPasswordValid) {
+    throw new AppError("Current password is incorrect.", 401);
+  }
+
+  const hashedPassword = await bcrypt.hash(validatedNewPassword, BCRYPT_SALT_ROUNDS);
+
+  await prisma.user.update({
+    where: {
+      id: userId,
+    },
+    data: {
+      password: hashedPassword,
+    },
+  });
+
+  return { message: "Password updated successfully." };
 };
 
 const verifyAuthToken = (token) => {
@@ -122,7 +239,10 @@ const verifyAuthToken = (token) => {
 };
 
 module.exports = {
+  getCurrentUserProfile,
   loginUser,
   registerUser,
+  updateUserPassword,
+  updateUserProfile,
   verifyAuthToken,
 };

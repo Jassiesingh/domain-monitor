@@ -2,10 +2,10 @@ const app = require("./app");
 const { isSchedulerRunning, startMonitorScheduler } = require("./scheduler/monitorScheduler");
 
 const port = Number(process.env.PORT) || 3000;
-const runMonitorScheduler = process.env.RUN_MONITOR_SCHEDULER === "true";
+const runMonitorScheduler = process.env.RUN_MONITOR_SCHEDULER !== "false";
 
 app.listen(port, () => {
-  console.log(`Server running on port ${port}`);
+  console.log(`Server running on port: http://localhost:${port}`);
 
   if (runMonitorScheduler && !isSchedulerRunning()) {
     startMonitorScheduler();

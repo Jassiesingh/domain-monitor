@@ -1,6 +1,20 @@
-# Backend Deployment Notes
+# Backend
 
-## Required Environment Variables
+Express + Prisma backend for authentication, monitor management, logging, scheduling, and alerts.
+
+## Core Responsibilities
+
+- user registration and login
+- JWT verification
+- profile and password update APIs
+- monitor CRUD
+- monitor check execution
+- monitor log filtering
+- uptime and incident summary calculation
+- scheduler-driven checks
+- alert delivery hooks
+
+## Environment Variables
 
 Create `backend/.env` with real values for:
 
@@ -18,19 +32,68 @@ SMTP_PASS=""
 ALERT_FROM_EMAIL="alerts@your-domain.com"
 ```
 
-## Production Behavior
+## Auth and User APIs
 
-### CORS
+### Public
 
-The backend now allows browser requests only from `FRONTEND_URL`.
+- `POST /auth/register`
+- `POST /auth/login`
 
-If your frontend runs at `https://app.example.com`, set:
+### Protected
 
-```env
-FRONTEND_URL="https://app.example.com"
-```
+- `GET /auth/profile`
+- `PUT /auth/profile`
+- `PUT /auth/password`
 
-### Scheduler
+### Password Update Rules
+
+- verifies current password before update
+- enforces minimum password length
+- requires confirmation password match
+- hashes new password with `bcrypt`
+
+## Monitor APIs
+
+- `GET /monitors`
+- `POST /monitor`
+- `GET /monitor/:id`
+- `PATCH /monitor/:id`
+- `DELETE /monitor/:id`
+- `GET /monitor/:id/status`
+- `POST /monitor/:id/check`
+- `POST /monitor/:id/check-now`
+- `GET /monitor/:id/logs`
+
+## Current Backend Summary Logic
+
+HTTP monitor detail summaries now include:
+
+- overall uptime percentage
+- last 24 hours uptime percentage
+- last 7 days uptime percentage
+- last 30 days uptime percentage
+- recent incidents
+- last downtime
+- incident summary:
+  - total incidents
+  - total downtime
+  - longest incident
+- response time averages
+
+Monitor log filtering supports chart range queries through:
+
+- `from`
+- `to`
+
+## Database Notes
+
+The `User` model now includes:
+
+- `name`
+
+Make sure Prisma migrations are applied before using account settings and account hover menu features.
+
+## Scheduler Notes
 
 The scheduler starts only when:
 
@@ -38,16 +101,19 @@ The scheduler starts only when:
 RUN_MONITOR_SCHEDULER="true"
 ```
 
-Use this on only one backend process in production.
+Use this on only one backend process in production to avoid duplicate checks.
 
-Examples:
+## Local Commands
 
-- main API instance: `RUN_MONITOR_SCHEDULER="true"`
-- extra API replicas: `RUN_MONITOR_SCHEDULER="false"`
+```powershell
+cd c:\Projects\monitor\backend
+npm install
+npx prisma generate
+npx prisma migrate dev
+npm run dev
+```
 
-This avoids duplicate cron jobs across processes.
-
-## Production Start Commands
+## Production Commands
 
 ```powershell
 cd c:\Projects\monitor\backend
@@ -57,34 +123,14 @@ npx prisma migrate deploy
 npm run start
 ```
 
-Use `prisma migrate deploy` in production instead of `prisma migrate dev`.
+## Verification Checklist
 
-## Manual Deployment Checklist
-
-Before deployment:
-
-- confirm the production PostgreSQL database exists
-- confirm `DATABASE_URL` points to production, not local development
-- confirm `JWT_SECRET` is long and random
-- confirm `FRONTEND_URL` exactly matches the deployed frontend origin
-- confirm only one process has `RUN_MONITOR_SCHEDULER="true"`
-- confirm SMTP credentials are correct if you want email alerts
-- confirm `.env` is not committed to git
-
-After deployment:
-
-- open `GET /health` and confirm it returns `{ "ok": true }`
-- register a user and log in successfully
-- create a monitor from the frontend
-- verify browser requests succeed without CORS errors
-- verify one scheduled check is written to `MonitorLog`
-- verify alerts still work if SMTP is enabled
-- verify no second backend instance is also running the scheduler
-
-## Common Production Mistakes
-
-- leaving `FRONTEND_URL` empty, which can break browser calls
-- running multiple backend instances with the scheduler enabled
-- using `prisma migrate dev` in production
-- building the frontend without `NEXT_PUBLIC_API_URL`
-- pointing the frontend at the wrong API domain
+- `GET /health` returns `200`
+- register and login work
+- `GET /auth/profile` works with a valid token
+- `PUT /auth/profile` updates user name/email
+- `PUT /auth/password` validates current password and updates securely
+- monitor creation and editing work
+- monitor detail endpoints return uptime and incident summary fields
+- chart range log queries return filtered data
+- only one scheduler instance is active in production

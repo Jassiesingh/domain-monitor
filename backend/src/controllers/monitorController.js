@@ -74,7 +74,10 @@ const checkNow = async (req, res) => {
 };
 
 const getMonitorLogs = async (req, res) => {
-  const logs = await monitorService.getMonitorLogs(req.params.id, req.user.id);
+  const logs = await monitorService.getMonitorLogs(req.params.id, req.user.id, {
+    from: req.query.from,
+    to: req.query.to,
+  });
 
   return res.json(logs);
 };

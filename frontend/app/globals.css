@@ -1,0 +1,236 @@
+@import "tailwindcss";
+@config "../tailwind.config.js";
+
+:root {
+  --background: #eef2f7;
+  --foreground: #0f172a;
+  --surface: rgba(255, 255, 255, 0.92);
+  --surface-muted: #f8fafc;
+  --border: #d9e2ec;
+  --accent: #0f766e;
+  --accent-strong: #115e59;
+  --accent-soft: rgba(15, 118, 110, 0.12);
+  --warn-soft: rgba(245, 158, 11, 0.14);
+  --danger-soft: rgba(225, 29, 72, 0.12);
+  --chart-axis: #64748b;
+  --chart-line: #0f766e;
+  --tooltip-border: #e2e8f0;
+  --tooltip-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+}
+
+html.dark {
+  --background: #0e0e0e;
+  --foreground: #f8fafc;
+  --surface: rgba(19, 19, 19, 0.96);
+  --surface-muted: #131313;
+  --border: #1f2937;
+  --accent: #2dd4bf;
+  --accent-strong: #5eead4;
+  --accent-soft: rgba(45, 212, 191, 0.14);
+  --warn-soft: rgba(245, 158, 11, 0.12);
+  --danger-soft: rgba(251, 113, 133, 0.12);
+  --chart-axis: #94a3b8;
+  --chart-line: #34d399;
+  --tooltip-border: #334155;
+  --tooltip-shadow: 0 14px 40px rgba(2, 6, 23, 0.55);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: "Segoe UI", "Helvetica Neue", sans-serif;
+  --font-mono: "Consolas", "SFMono-Regular", monospace;
+}
+
+@layer base {
+  :root {
+    --ds-gray-700: hsla(0, 0%, 56%, 1);
+    --ds-gray-1000: hsla(0, 0%, 9%, 1);
+    --ds-shadow: rgba(0, 0, 0, 0.08);
+  }
+
+  .dark {
+    --ds-gray-700: hsla(0, 0%, 56%, 1);
+    --ds-gray-1000: hsla(0, 0%, 93%, 1);
+    --ds-shadow: rgba(255, 255, 255, 0.145);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top left, rgba(255, 255, 255, 0.85), transparent 35%),
+    linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.chart-loading-bar {
+  animation: chart-loading-slide 1.1s ease-in-out infinite;
+}
+
+.http-status-ripple {
+  --http-status-ripple-color: rgba(16, 185, 129, 0.34);
+}
+
+.http-status-ripple::before,
+.http-status-ripple::after {
+  border: 1px solid var(--http-status-ripple-color);
+  border-radius: 9999px;
+  content: "";
+  inset: 0.4rem;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  animation: http-status-ripple 2.2s ease-out infinite;
+}
+
+.http-status-ripple::after {
+  animation-delay: 1.1s;
+}
+
+.http-status-ripple--healthy {
+  --http-status-ripple-color: rgba(16, 185, 129, 0.34);
+}
+
+.http-status-ripple--warning {
+  --http-status-ripple-color: rgba(245, 158, 11, 0.34);
+}
+
+.http-status-ripple--down {
+  --http-status-ripple-color: rgba(244, 63, 94, 0.34);
+}
+
+@keyframes chart-loading-slide {
+  0% {
+    transform: translateX(-110%);
+  }
+
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes http-status-ripple {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.64);
+  }
+
+  70% {
+    opacity: 0.12;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+html.dark body {
+  background:
+    radial-gradient(circle at top left, rgba(59, 130, 246, 0.14), transparent 28%),
+    radial-gradient(circle at top right, rgba(16, 185, 129, 0.12), transparent 24%),
+    linear-gradient(180deg, #141414 0%, #0e0e0e 100%);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ui-panel {
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 94%, white 6%) 0%, var(--surface) 100%);
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.08);
+}
+
+.ui-soft-panel {
+  border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
+  background: color-mix(in srgb, var(--surface-muted) 88%, transparent);
+}
+
+.ui-hero {
+  border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
+  background:
+    radial-gradient(circle at top right, var(--accent-soft), transparent 28%),
+    radial-gradient(circle at bottom left, rgba(59, 130, 246, 0.1), transparent 24%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface) 97%, white 3%) 0%, var(--surface) 100%);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.1);
+}
+
+.ui-page-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ui-kicker {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+html.dark .ui-kicker {
+  color: #94a3b8;
+}
+
+.ui-input {
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.ui-input:focus {
+  border-color: color-mix(in srgb, var(--accent) 70%, white 30%);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-soft) 92%, transparent);
+}
+
+.ui-button-primary {
+  border: 1px solid color-mix(in srgb, var(--accent) 72%, black 28%);
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+  color: white;
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--accent-soft) 90%, transparent);
+  transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+}
+
+.ui-button-primary:hover {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+}
+
+.ui-button-secondary {
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  color: var(--foreground);
+  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+
+.ui-button-secondary:hover {
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--border) 64%);
+  background: color-mix(in srgb, var(--accent-soft) 56%, var(--surface) 44%);
+  transform: translateY(-1px);
+}
+
+.ui-button-danger {
+  border: 1px solid rgba(244, 63, 94, 0.38);
+  background: var(--danger-soft);
+  color: #e11d48;
+  transition: transform 160ms ease, filter 160ms ease;
+}
+
+.ui-button-danger:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}

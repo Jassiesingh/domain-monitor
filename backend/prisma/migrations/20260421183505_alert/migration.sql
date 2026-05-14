@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Monitor" ALTER COLUMN "currentStatus" SET DEFAULT 'HEALTHY',
+ALTER COLUMN "lastAlertStatus" SET DEFAULT 'HEALTHY';

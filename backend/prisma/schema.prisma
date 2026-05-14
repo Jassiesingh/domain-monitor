@@ -8,46 +8,154 @@ datasource db {
 }
 
 model Monitor {
-  id                String       @id @default(uuid()) @db.Uuid
-  url               String
-  userId            String       @db.Uuid
-  monitorType       String       @default("HTTP")
-  interval          Int          @default(60)
-  email             String?
-  webhookUrl        String?
-  isPaused          Boolean      @default(false)
-  failureCount      Int          @default(0)
-  currentStatus     String       @default("UP")
-  lastAlertStatus   String       @default("UP")
-  lastAlertSentAt   DateTime?
-  lastManualCheckAt DateTime?
-  lastCheckedAt     DateTime?
-  sslExpiry         DateTime?
-  createdAt         DateTime     @default(now())
-  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  logs              MonitorLog[]
+  id                   String         @id @default(uuid()) @db.Uuid
+  name                 String?
+  url                  String
+  domainName           String?
+  host                 String?
+  port                 Int?
+  timeout              Int?
+  alertBeforeDays      Int?
+  userId               String         @db.Uuid
+  monitorType          String         @default("HTTP")
+  interval             Int            @default(60)
+  email                String?
+  webhookUrl           String?
+  isPaused             Boolean        @default(false)
+  isPublic             Boolean        @default(false)
+  failureCount         Int            @default(0)
+  consecutiveFailures  Int            @default(0)
+  consecutiveSuccesses Int            @default(0)
+  currentStatus        String         @default("HEALTHY")
+  lastAlertStatus      String         @default("HEALTHY")
+  lastAlertType        String?
+  lastAlertSentAt      DateTime?
+  lastManualCheckAt    DateTime?
+  lastCheckedAt        DateTime?
+  sslExpiry            DateTime?
+  sslValidFrom         DateTime?
+  sslIssuer            String?
+  sslSubject           String?
+  sslSerialNumber      String?
+  sslKeyBits           Int?
+  sslKeyType           String?
+  sslSans              Json?
+  expirationDate       DateTime?
+  daysRemaining        Int?
+  whoisRegistrar       String?
+  whoisCreatedDate     DateTime?
+  whoisUpdatedDate     DateTime?
+  whoisNameServers     Json?
+  whoisRegistrant      String?
+  createdAt            DateTime       @default(now())
+  user                 User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  logs                 MonitorLog[]
+  notifications        Notification[]
+  incidents            Incident[]
 
   @@index([userId, createdAt])
 }
 
 model MonitorLog {
-  id            String   @id @default(uuid()) @db.Uuid
-  monitorId     String   @db.Uuid
-  status        String
-  statusChanged Boolean  @default(false)
-  statusCode    Int?
-  responseTime  Int
-  createdAt     DateTime @default(now())
-  monitor       Monitor  @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+  id               String    @id @default(uuid()) @db.Uuid
+  monitorId        String    @db.Uuid
+  status           String
+  statusChanged    Boolean   @default(false)
+  previousStatus   String?
+  newStatus        String?
+  changedAt        DateTime?
+  failureReason    String?
+  statusCode       Int?
+  finalUrl         String?
+  redirectCount    Int?
+  redirectChain    Json?
+  responseSize     Int?
+  sslValid         Boolean?
+  sslError         String?
+  sslDaysRemaining Int?
+  responseTime     Int
+  createdAt        DateTime  @default(now())
+  monitor          Monitor   @relation(fields: [monitorId], references: [id], onDelete: Cascade)
 
   @@index([monitorId, createdAt])
 }
 
 model User {
+  id                         String         @id @default(uuid()) @db.Uuid
+  name                       String?
+  email                      String         @unique
+  password                   String
+  isVerified                 Boolean        @default(false)
+  verifiedAt                 DateTime?
+  verificationTokenHash      String?        @unique
+  verificationTokenExpiresAt DateTime?
+  emailAlertsEnabled         Boolean        @default(true)
+  productUpdatesEnabled      Boolean        @default(true)
+  notifyOnDown               Boolean        @default(true)
+  notifyOnRecovery           Boolean        @default(true)
+  notifyOnSSLWarning         Boolean        @default(true)
+  notifyOnDomainWarning      Boolean        @default(true)
+  timezone                   String         @default("UTC")
+  statusPageEnabled          Boolean        @default(false)
+  publicStatusId             String?        @unique
+  createdAt                  DateTime       @default(now())
+  monitors                   Monitor[]
+  authEvents                 AuthEvent[]
+  notifications              Notification[]
+}
+
+model AuthEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String?  @db.Uuid
+  eventType String
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([eventType, createdAt])
+}
+
+model Incident {
+  id          String            @id @default(uuid()) @db.Uuid
+  monitorId   String            @db.Uuid
+  monitor     Monitor           @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+  startedAt   DateTime
+  resolvedAt  DateTime?
+  duration    Int?
+  cause       String?
+  lastError   String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  comments    IncidentComment[]
+
+  @@index([monitorId])
+  @@index([monitorId, resolvedAt])
+}
+
+model IncidentComment {
+  id         String   @id @default(uuid()) @db.Uuid
+  incidentId String   @db.Uuid
+  incident   Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  content    String
+  createdAt  DateTime @default(now())
+}
+
+model Notification {
   id        String    @id @default(uuid()) @db.Uuid
-  name      String?
-  email     String    @unique
-  password  String
+  userId    String    @db.Uuid
+  monitorId String?   @db.Uuid
+  type      String
+  title     String
+  message   String
+  metadata  Json?
+  readAt    DateTime?
   createdAt DateTime  @default(now())
-  monitors  Monitor[]
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  monitor   Monitor?  @relation(fields: [monitorId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+  @@index([monitorId, createdAt])
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "Monitor" ADD COLUMN "name" TEXT;

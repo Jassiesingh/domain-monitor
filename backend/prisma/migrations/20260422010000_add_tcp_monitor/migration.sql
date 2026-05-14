@@ -1,0 +1,4 @@
+ALTER TABLE "Monitor"
+ADD COLUMN "host" TEXT,
+ADD COLUMN "port" INTEGER,
+ADD COLUMN "timeout" INTEGER;

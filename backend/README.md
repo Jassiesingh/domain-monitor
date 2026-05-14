@@ -18,30 +18,18 @@ Express + Prisma backend for authentication, monitor management, logging, schedu
 
 Create `backend/.env` with real values for:
 
-```env
-DATABASE_URL="postgresql://USER:PASSWORD@DB_HOST:5432/monitor?schema=public"
-PORT=3000
-FRONTEND_URL="https://your-frontend-domain.com"
-RUN_MONITOR_SCHEDULER="true"
-JWT_SECRET="replace-this-with-a-long-random-secret"
-JWT_EXPIRES_IN="7d"
-SMTP_HOST="smtp.your-email-provider.com"
-SMTP_PORT=587
-SMTP_USER=""
-SMTP_PASS=""
-ALERT_FROM_EMAIL="alerts@your-domain.com"
-```
-
 ## Auth and User APIs
 
 ### Public
 
 - `POST /auth/register`
 - `POST /auth/login`
+- `POST /auth/verify-email`
 
 ### Protected
 
 - `GET /auth/profile`
+- `POST /auth/resend-verification`
 - `PUT /auth/profile`
 - `PUT /auth/password`
 
@@ -90,6 +78,10 @@ Monitor log filtering supports chart range queries through:
 The `User` model now includes:
 
 - `name`
+- `isVerified`
+- `verifiedAt`
+- `verificationTokenHash`
+- `verificationTokenExpiresAt`
 
 Make sure Prisma migrations are applied before using account settings and account hover menu features.
 

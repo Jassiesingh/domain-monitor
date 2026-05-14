@@ -1,0 +1,4 @@
+ALTER TABLE "User"
+ADD COLUMN "emailAlertsEnabled" BOOLEAN NOT NULL DEFAULT true,
+ADD COLUMN "productUpdatesEnabled" BOOLEAN NOT NULL DEFAULT true,
+ADD COLUMN "timezone" TEXT NOT NULL DEFAULT 'UTC';

@@ -1,9 +1,13 @@
 const express = require("express");
 const authRoutes = require("./routes/authRoutes");
+const userRoutes = require("./routes/userRoutes");
 const controller = require("./controllers/monitorController");
 const asyncHandler = require("./utils/asyncHandler");
 const { requireAuth } = require("./middleware/authMiddleware");
+const { requireApiRateLimit } = require("./middleware/rateLimitMiddleware");
 const monitorRoutes = require("./routes/monitorRoutes");
+const incidentRoutes = require("./routes/incidentRoutes");
+const statusController = require("./controllers/statusController");
 const { notFoundHandler, errorHandler } = require("./middleware/errorHandler");
 
 const app = express();
@@ -24,7 +28,7 @@ app.use((req, res, next) => {
     res.header("Vary", "Origin");
   }
 
-  res.header("Access-Control-Allow-Methods", "GET,POST,PATCH,DELETE,OPTIONS");
+  res.header("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
   res.header("Access-Control-Allow-Headers", "Authorization,Content-Type");
 
   if (req.method === "OPTIONS") {
@@ -49,8 +53,22 @@ app.get("/health", (_req, res) => {
 });
 
 app.use("/auth", authRoutes);
-app.get("/monitors", asyncHandler(requireAuth), asyncHandler(controller.getMonitors));
-app.use("/monitor", asyncHandler(requireAuth), monitorRoutes);
+app.use("/user", userRoutes);
+app.get(
+  "/dashboard/summary",
+  asyncHandler(requireAuth),
+  requireApiRateLimit,
+  asyncHandler(controller.getDashboardSummary),
+);
+app.get(
+  "/monitors",
+  asyncHandler(requireAuth),
+  requireApiRateLimit,
+  asyncHandler(controller.getMonitors),
+);
+app.use("/monitor", asyncHandler(requireAuth), requireApiRateLimit, monitorRoutes);
+app.use("/incidents", asyncHandler(requireAuth), requireApiRateLimit, incidentRoutes);
+app.get("/status/:publicId", asyncHandler(statusController.getPublicStatus));
 app.use(notFoundHandler);
 app.use(errorHandler);
 

@@ -28,6 +28,7 @@ const requireAuth = async (req, _res, next) => {
       id: true,
       name: true,
       email: true,
+      isVerified: true,
       createdAt: true,
     },
   });
